@@ -8,12 +8,12 @@ License: Apache-2.0. See [LICENSE](LICENSE).
 <!-- pypi-release-status:start -->
 Source version in this branch: **`0.3.0rc14`**.
 
-Latest verified PyPI release: **[`0.3.0rc13`](https://pypi.org/project/prodocux/0.3.0rc13/)**,
-published from tag **[`v0.3.0rc13`](https://github.com/prodocux/prodocux/releases/tag/v0.3.0rc13)**
-at commit `04cac26bed34107d09ddbbab5fc96c9d42ea649b`.
+Latest verified PyPI release: **[`0.3.0rc14`](https://pypi.org/project/prodocux/0.3.0rc14/)**,
+published from tag **[`v0.3.0rc14`](https://github.com/prodocux/prodocux/releases/tag/v0.3.0rc14)**
+at commit `61121b1f29f6d67322894860e545d05072083b1f`.
 
 ```powershell
-python -m pip install "prodocux==0.3.0rc13"
+python -m pip install "prodocux==0.3.0rc14"
 ```
 <!-- pypi-release-status:end -->
 
