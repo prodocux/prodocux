@@ -1,4 +1,5 @@
 recursive-include docs/document-intake *.md *.json
+recursive-include docs/file-diff *.md *.json
 include docs/PORTABLE_DOCUMENT_INTAKE.md
 include .github/workflows/release.yml
 prune adapters
