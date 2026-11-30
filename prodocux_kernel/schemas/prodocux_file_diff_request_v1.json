@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prodocux_file_diff_request_v1",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "docx",
+        "xlsx",
+        "pdf",
+        "pptx"
+      ]
+    },
+    "before_b64": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "after_b64": {
+      "type": "string",
+      "contentEncoding": "base64"
+    },
+    "window": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "row_key": {
+      "type": "boolean"
+    },
+    "max_events": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+    }
+  },
+  "required": [
+    "format",
+    "before_b64",
+    "after_b64"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "const": "docx"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "window": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "format": {
+            "enum": [
+              "docx",
+              "pdf",
+              "pptx"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "row_key": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

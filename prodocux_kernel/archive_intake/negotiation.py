@@ -1,6 +1,6 @@
 """Archive revision 3 catalog and preflight over the host-owned source registry."""
 
-import os
+from functools import partial
 from secrets import token_urlsafe
 from time import time_ns
 
@@ -13,13 +13,24 @@ from .execution import (
     execute_operation,
     verify_selection,
 )
+from .process_guard import qualify_worker_runtime, run_archive_worker
 from .sources import scope
 
 
 class Negotiation:
-    def __init__(self, sources, *, isolated_zip_read=False):
+    def __init__(self, sources, *, isolated_zip_read=False, worker_runtime_root=None):
         self.sources = sources
-        self.isolated_zip_read = isolated_zip_read and os.name == "nt"
+        self.worker = partial(
+            run_archive_worker, worker_runtime_root=worker_runtime_root
+        )
+        self.isolated_zip_read = False
+        if isolated_zip_read:
+            try:
+                qualify_worker_runtime(worker_runtime_root)
+            except ArchiveError:
+                pass
+            else:
+                self.isolated_zip_read = True
         self.profiles = []
         for target in load("archive_profile_targets.json"):
             native = target["release_target"] == "rc13_conditional_native_target"
@@ -276,4 +287,5 @@ class Negotiation:
             accepted,
             clock=lambda: time_ns() // 1_000_000,
             chain_profiles=chain_profiles,
+            worker=self.worker,
         )

@@ -8,7 +8,10 @@ import shutil
 import subprocess
 import sys
 from ctypes import wintypes
+from importlib.metadata import distributions
 from pathlib import Path
+
+from prodocux_kernel import __version__
 
 from .decoders import ArchiveError
 
@@ -80,6 +83,65 @@ def _kernel():
     return kernel
 
 
+def qualify_worker_runtime(runtime_root=None):
+    """Resolve a trusted full CPython install and its worker modules."""
+    if os.name != "nt":
+        raise ArchiveError("PROFILE_UNQUALIFIED")
+    if runtime_root is None:
+        if getattr(sys, "frozen", False):
+            raise ArchiveError("PROFILE_UNQUALIFIED")
+        python = Path(sys._base_executable)
+        package = Path(__file__).resolve().parent
+        return python, package, None
+
+    try:
+        root = Path(runtime_root)
+        if not root.is_absolute():
+            raise ArchiveError("PROFILE_UNQUALIFIED")
+        root = root.resolve(strict=True)
+        python = root / "python.exe"
+        site = root / "Lib" / "site-packages"
+        package = site / "prodocux_kernel" / "archive_intake"
+        version_matches = any(
+            dist.metadata["Name"] == "prodocux" and dist.version == __version__
+            for dist in distributions(name="prodocux", path=[str(site)])
+        )
+        intake = package.parent / "intake"
+        required_files = (
+            python,
+            root / "DLLs" / "_socket.pyd",
+            root / "Lib" / "encodings" / "__init__.py",
+            package / "worker.py",
+            package / "decoders.py",
+            package / "replay.py",
+            intake / "text_projection.py",
+            intake / "errors.py",
+            intake / "pdf.py",
+            intake / "pdf_projection.py",
+            intake / "projection_validate.py",
+            intake / "archive.py",
+            intake / "docx.py",
+            site / "pypdf" / "__init__.py",
+            site / "rfc8785" / "__init__.py",
+            site / "docx" / "__init__.py",
+            site / "lxml" / "__init__.py",
+            site / "typing_extensions.py",
+        )
+        if (
+            not all(path.is_file() for path in required_files)
+            or any(root.glob("python*._pth"))
+            or not any(
+                dll.stem[6:].isdigit() and int(dll.stem[6:]) >= 312
+                for dll in root.glob("python3*.dll")
+            )
+            or not version_matches
+        ):
+            raise ArchiveError("PROFILE_UNQUALIFIED")
+        return python, package, site
+    except (OSError, TypeError, ValueError) as exc:
+        raise ArchiveError("PROFILE_UNQUALIFIED") from exc
+
+
 def run_archive_worker(
     args,
     *,
@@ -89,6 +151,7 @@ def run_archive_worker(
     observe_peak=None,
     network_isolated=False,
     check_active=None,
+    worker_runtime_root=None,
 ):
     """Enforce CPU, memory, process count and wall time for the built-in worker."""
     if os.name != "nt":
@@ -99,6 +162,9 @@ def run_archive_worker(
         and 0 < memory_bytes <= 1 << 30
     ):
         raise ArchiveError("MALFORMED_REQUEST")
+    if worker_runtime_root is not None and not network_isolated:
+        raise ArchiveError("PROFILE_UNQUALIFIED")
+    python, package, site = qualify_worker_runtime(worker_runtime_root)
     kernel = _kernel()
     job = kernel.CreateJobObjectW(None, None)
     if not job:
@@ -117,9 +183,20 @@ def run_archive_worker(
         ):
             raise ArchiveError("PROFILE_UNQUALIFIED")
         if network_isolated:
-            return _isolated_read(
-                kernel, job, args, wall_seconds, observe_peak, check_active
-            )
+            try:
+                return _isolated_read(
+                    kernel,
+                    job,
+                    args,
+                    wall_seconds,
+                    observe_peak,
+                    check_active,
+                    python=python,
+                    package=package,
+                    site=site,
+                )
+            except OSError as exc:
+                raise ArchiveError("PROFILE_UNQUALIFIED") from exc
         bootstrap = (
             "import sys; "
             "sys.stdin.buffer.read(1) == b'1' or sys.exit(1); "
@@ -130,7 +207,7 @@ def run_archive_worker(
         # second process. Use the base interpreter with this installation's
         # module search path so the one-process job works from a wheel.
         process = subprocess.Popen(
-            [sys._base_executable, "-B", "-I", "-S", "-c", bootstrap, *args],
+            [python, "-B", "-I", "-S", "-c", bootstrap, *args],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -169,32 +246,46 @@ def run_archive_worker(
             kernel.CloseHandle(job)
 
 
-def _isolated_read(kernel, job, args, wall_seconds, observe_peak, check_active):
+def _isolated_read(
+    kernel,
+    job,
+    args,
+    wall_seconds,
+    observe_peak,
+    check_active,
+    *,
+    python,
+    package,
+    site,
+):
     import json
-
-    import pypdf
-    import rfc8785
 
     from ._appcontainer import isolated_runtime, launch_isolated
 
-    package = Path(__file__).resolve().parent
-    modules = [
-        package,
-        Path(rfc8785.__file__).resolve().parent,
-        Path(pypdf.__file__).resolve().parent,
-    ]
     docx_leaf = args[3] == "resolve" and (
-        json.loads(args[4])["chain"][-1]["selector"]["display_name"].lower().endswith(".docx")
+        json.loads(args[4])["chain"][-1]["selector"]["display_name"]
+        .lower()
+        .endswith(".docx")
     )
-    if docx_leaf:
-        import docx
-        import lxml
-        import typing_extensions
+    if site is None:
+        from importlib import import_module
 
-        modules.extend(
-            Path(module.__file__).resolve().parent for module in (docx, lxml)
-        )
-    with isolated_runtime(sys._base_executable, modules) as (root, scratch, sid):
+        dependencies = ["rfc8785", "pypdf"]
+        if docx_leaf:
+            dependencies.extend(("docx", "lxml"))
+        modules = [package] + [
+            Path(import_module(name).__file__).resolve().parent for name in dependencies
+        ]
+        if docx_leaf:
+            import typing_extensions
+
+            extensions = Path(typing_extensions.__file__)
+    else:
+        modules = [package, site / "rfc8785", site / "pypdf"]
+        if docx_leaf:
+            modules.extend((site / "docx", site / "lxml"))
+            extensions = site / "typing_extensions.py"
+    with isolated_runtime(python, modules) as (root, scratch, sid):
         shutil.copyfile(args[0], scratch / "source")
         shutil.copyfile(
             package.parent / "intake" / "text_projection.py",
@@ -212,7 +303,7 @@ def _isolated_read(kernel, job, args, wall_seconds, observe_peak, check_active):
         if docx_leaf:
             for name in ("archive.py", "docx.py"):
                 shutil.copyfile(package.parent / "intake" / name, intake / name)
-            shutil.copyfile(typing_extensions.__file__, root / "typing_extensions.py")
+            shutil.copyfile(extensions, root / "typing_extensions.py")
         output = scratch / "result"
         bootstrap = (
             "import sys,tempfile; "
@@ -229,7 +320,7 @@ def _isolated_read(kernel, job, args, wall_seconds, observe_peak, check_active):
 
         try:
             code = launch_isolated(
-                root / Path(sys._base_executable).name,
+                root / python.name,
                 [
                     "-I",
                     "-S",

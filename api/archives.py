@@ -27,10 +27,17 @@ SAFE_RANGE = re.compile(r"(0|[1-9][0-9]{0,18}):(0|[1-9][0-9]{0,18})")
 
 
 @lru_cache(maxsize=4)
-def host(database, ttl, isolated_zip_read=False, large_sources=False):
+def host(
+    database,
+    ttl,
+    isolated_zip_read=False,
+    large_sources=False,
+    worker_runtime_root=None,
+):
     return Negotiation(
         ArchiveSources(database, ttl_ms=ttl, large_sources=large_sources),
         isolated_zip_read=isolated_zip_read,
+        worker_runtime_root=worker_runtime_root,
     )
 
 
@@ -53,6 +60,7 @@ def _configured():
         int(ttl),
         os.environ.get("PRODOCUX_ARCHIVE_ISOLATED_ZIP_READ") == "1",
         os.environ.get("PRODOCUX_ARCHIVE_LARGE_SOURCES") == "1",
+        os.environ.get("PRODOCUX_ARCHIVE_WORKER_RUNTIME_ROOT"),
     )
 
 

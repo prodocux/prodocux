@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "prodocux_file_diff_result_v1",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "prodocux_file_diff_result_v1"
+    },
+    "truncated": {
+      "type": "boolean"
+    },
+    "format": {
+      "enum": [
+        "docx",
+        "xlsx",
+        "pdf",
+        "pptx"
+      ]
+    },
+    "scope": {
+      "const": "projected_content"
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "window": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "row_key": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "window",
+        "row_key"
+      ],
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "enum": [
+        "partial",
+        "complete_in_scope"
+      ]
+    },
+    "source_sha256": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "before",
+        "after"
+      ],
+      "additionalProperties": false
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "changed"
+              },
+              "before": {
+                "$ref": "#/$defs/reference"
+              },
+              "after": {
+                "$ref": "#/$defs/reference"
+              }
+            },
+            "required": [
+              "kind",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "order_changed"
+              },
+              "before": {
+                "$ref": "#/$defs/reference"
+              },
+              "after": {
+                "$ref": "#/$defs/reference"
+              }
+            },
+            "required": [
+              "kind",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "added"
+              },
+              "before": {
+                "type": "null"
+              },
+              "after": {
+                "$ref": "#/$defs/reference"
+              }
+            },
+            "required": [
+              "kind",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "removed"
+              },
+              "before": {
+                "$ref": "#/$defs/reference"
+              },
+              "after": {
+                "type": "null"
+              }
+            },
+            "required": [
+              "kind",
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 2000
+    },
+    "ambiguities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "array",
+            "items": {},
+            "minItems": 2
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/reference"
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/reference"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "before",
+          "after"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    }
+  },
+  "required": [
+    "schema_version",
+    "truncated",
+    "format",
+    "scope",
+    "policy",
+    "coverage",
+    "status",
+    "source_sha256",
+    "changes",
+    "ambiguities"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "reference": {
+      "type": "object",
+      "properties": {
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "parser": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "locator": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "paragraph": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "paragraph"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "column": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "table",
+                "row",
+                "column"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sheet": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sheet"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sheet": {
+                  "type": "string"
+                },
+                "cell": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sheet",
+                "cell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "sheet": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "key_cell": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "sheet",
+                "row",
+                "key_cell"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "page": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "page"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "slide": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "slide"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "value_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "value": {}
+      },
+      "required": [
+        "source_sha256",
+        "parser",
+        "locator",
+        "value_sha256",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

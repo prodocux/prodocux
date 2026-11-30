@@ -92,6 +92,13 @@ def extract_xlsx_continuable_projection(
         )
         rows: list[list[Any]] = []
         formula_cells: list[dict[str, Any]] = []
+        cached_rows = value_sheet.iter_rows(
+            min_row=start_row,
+            max_row=end_row - 1,
+            max_col=column_count,
+            values_only=True,
+        )
+        empty_cached_row = (None,) * column_count
         for row_index, row in enumerate(
             formula_sheet.iter_rows(
                 min_row=start_row,
@@ -100,9 +107,10 @@ def extract_xlsx_continuable_projection(
             ),
             start=start_row,
         ):
+            cached_row = next(cached_rows, empty_cached_row)
             projected: list[Any] = []
             for column_index, cell in enumerate(row, start=1):
-                cached = value_sheet.cell(row=row_index, column=column_index).value
+                cached = cached_row[column_index - 1]
                 projected.append(
                     _cell_value(cached if cached is not None else cell.value)
                 )

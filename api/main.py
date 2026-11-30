@@ -11,11 +11,16 @@ import hashlib
 import os
 import re
 from pathlib import Path
+from typing import Literal
 
-from api.archives import router as archive_router
-from api.documents import router as document_router
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
+
+from api.archives import router as archive_router
+from api.auth import BearerAuthMiddleware, auth_profile_ok
+from api.documents import router as document_router
+from api.path_policy import resolve_allowed_input_path
 from prodocux_kernel import API_VERSION, FROZEN_MODEL, __version__
 from prodocux_kernel.artifacts import ArtifactResolutionError, resolve_opaque_artifact
 from prodocux_kernel.config import golden_path
@@ -114,9 +119,7 @@ from prodocux_kernel.verification.evidence_models import (
     EvidenceBundleRequestV1,
     EvidenceBundleResultV1,
 )
-
-from api.auth import BearerAuthMiddleware, auth_profile_ok
-from api.path_policy import resolve_allowed_input_path
+from prodocux_kernel.verification.file_diff import FILE_DIFF_INPUT_BYTES, compare
 
 app = FastAPI(title="ProDocuX Kernel", version=__version__)
 app.include_router(document_router)
@@ -323,6 +326,42 @@ def compare_profiles(req: NormalizedDiffRequestV1) -> NormalizedDiffResultV1:
     except NormalizedDiffError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return NormalizedDiffResultV1.model_validate(result)
+
+
+class FileDiffRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    format: Literal["docx", "xlsx", "pdf", "pptx"]
+    before_b64: str
+    after_b64: str
+    window: int | None = Field(default=None, ge=1, le=50)
+    row_key: bool = False
+    max_events: int = Field(default=2000, ge=1, le=2000)
+
+
+@app.post("/v1/compare/files", response_model=None)
+def compare_files(req: FileDiffRequest) -> dict:
+    limit = FILE_DIFF_INPUT_BYTES[req.format]
+    try:
+        blobs = []
+        for encoded in (req.before_b64, req.after_b64):
+            if len(encoded) > 4 * ((limit + 2) // 3):
+                raise SourceTooLargeError("comparison source exceeds intake limit")
+            raw = base64.b64decode(encoded, validate=True)
+            if len(raw) > limit:
+                raise SourceTooLargeError("comparison source exceeds intake limit")
+            blobs.append(raw)
+        return compare(
+            *blobs,
+            req.format,
+            window=req.window,
+            row_key=req.row_key,
+            max_events=req.max_events,
+        )
+    except SourceTooLargeError as exc:
+        raise HTTPException(status_code=413, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid comparison input") from exc
 
 
 @app.post("/v1/intake/extract-pages", response_model=PdfExtractPagesResponse)

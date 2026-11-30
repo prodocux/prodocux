@@ -165,3 +165,17 @@ in a private collaboration log.
   clean installation were verified.
 - Runtime acceptance: source sealing approved on 2026-11-04; release remains gated.
 - Shipped in: `prodocux==0.3.0rc11`
+
+## CR-004 [status: proposed]
+
+- Reporter: Windows application embedding Kernel archive intake
+- Date: 2026-11-29
+- Blocker: Kernel rc13 selects the worker interpreter from the host process. A frozen Windows executable cannot serve as the CPython archive worker. The AppContainer staging code also requires a compatible runtime layout with the interpreter, runtime DLLs, extension modules and standard library.
+- Requested Kernel capability: Allow trusted host configuration to select an independent Windows CPython worker runtime. Qualify the runtime and its layout before launch and use the same qualified runtime for staging and execution. Preserve existing archive profile negotiation and sandbox controls. A frozen host with no compatible runtime remains `PROFILE_UNQUALIFIED`.
+- Scoring layers affected: N/A. This request concerns archive worker deployment.
+- Evidence: The worker launcher currently uses `sys._base_executable`; AppContainer staging copies DLLs and the standard library from that interpreter's installation.
+- Acceptance: From a frozen EXE on clean Windows, qualify one existing ZIP profile, list and read a selected member, then replay a document citation. Verify that AppContainer network denial and process resource limits still apply. Missing, incomplete or incompatible runtimes must fail closed before worker execution.
+- Scope: The embedding application owns runtime provisioning and installer qualification. Native 7z/RAR and Linux isolation are outside this request.
+- Candidate configuration: Set the trusted host's `PRODOCUX_ARCHIVE_WORKER_RUNTIME_ROOT` alongside the archive isolation opt-in, or pass `worker_runtime_root` to `Negotiation`. Use a full Windows CPython installation with the same Kernel version and its worker dependencies installed in `Lib/site-packages`. The host owns this directory and must protect it from writes by request principals. The embeddable ZIP layout is outside this candidate.
+- Referee decision: Pending.
+- Shipped in: Pending.

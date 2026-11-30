@@ -1,0 +1,22 @@
+{
+  "schema_version": "prodocux_file_diff_freeze_v1",
+  "status": "frozen",
+  "frozen_at": "2026-11-30",
+  "target_version": "0.3.0rc14",
+  "schemas": [
+    {
+      "path": "prodocux_kernel/schemas/prodocux_file_diff_request_v1.json",
+      "sha256": "87aeaecab610db4d6f4f152b9023e1d2493036b62296c555c96b36683c003005",
+      "jcs_sha256": "52c3c57aa2118dc27674854bd474e9db0d0a0a6b5941d31bcedaab57e3d3f0cb"
+    },
+    {
+      "path": "prodocux_kernel/schemas/prodocux_file_diff_result_v1.json",
+      "sha256": "648dba2cd6528f6eb58d8633586b613aa77befba827d761af6e884b5c66a6599",
+      "jcs_sha256": "b6bb0c6f34226e92eaab6d7cb37cfa666740626728a2a374bfef164cb4a55768"
+    }
+  ],
+  "semantics": {
+    "path": "docs/file-diff/SEMANTICS.md",
+    "sha256_lf": "e3407d1a307fa5435096cf988f0943a9b90597245be12d2356b3fe387924290d"
+  }
+}
