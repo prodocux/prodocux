@@ -8,12 +8,12 @@ License: Apache-2.0. See [LICENSE](LICENSE).
 <!-- pypi-release-status:start -->
 Source version in this branch: **`0.3.0rc14`**.
 
-Latest verified PyPI release: **[`0.3.0rc13`](https://pypi.org/project/prodocux/0.3.0rc13/)**,
-published from tag **[`v0.3.0rc13`](https://github.com/prodocux/prodocux/releases/tag/v0.3.0rc13)**
-at commit `04cac26bed34107d09ddbbab5fc96c9d42ea649b`.
+Latest verified PyPI release: **[`0.3.0rc14`](https://pypi.org/project/prodocux/0.3.0rc14/)**,
+published from tag **[`v0.3.0rc14`](https://github.com/prodocux/prodocux/releases/tag/v0.3.0rc14)**
+at commit `61121b1f29f6d67322894860e545d05072083b1f`.
 
 ```powershell
-python -m pip install "prodocux==0.3.0rc13"
+python -m pip install "prodocux==0.3.0rc14"
 ```
 <!-- pypi-release-status:end -->
 
@@ -32,6 +32,7 @@ contracts. See [rc5 publication record](docs/RELEASE_RC5.md).
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — public architecture overview
 - [`CONTRACT.md`](CONTRACT.md) — boundaries, API, scoring contract
+- [Original-file diff and CR-004 semantics](docs/file-diff/SEMANTICS.md)
 - [`CAPABILITY_REQUESTS.md`](CAPABILITY_REQUESTS.md) — capability request template
 - [`docs/RELEASE.md`](docs/RELEASE.md) — release-candidate boundary and checks
 - [`docs/PUBLIC_DOCUMENTATION_POLICY.md`](docs/PUBLIC_DOCUMENTATION_POLICY.md) — public/private documentation boundary
@@ -113,8 +114,8 @@ GitHub approval-boundary workflow.
 | JPEG/PNG technical profile | `POST /v1/intake/profile-image` | shipped |
 | Typed evidence verification | `POST /v1/verify/evidence-bundle` | shipped |
 | Normalized structured diff | `POST /v1/compare/normalized-profiles` | shipped |
-| Original-file diff for DOCX, XLSX, PDF and PPTX | `POST /v1/compare/files` | rc14 candidate. Dual source references, reported alignment ambiguity and partial coverage. |
-| Frozen Windows archive worker (CR-004) | Trusted host runtime configuration | rc14 candidate. Full Windows CPython runtime provisioned by the host. |
+| Original-file diff for DOCX, XLSX, PDF and PPTX | `POST /v1/compare/files` | Shipped in rc14. Dual source references, reported alignment ambiguity and partial coverage. |
+| Frozen Windows archive worker (CR-004) | Trusted host runtime configuration | Shipped in rc14. Full Windows CPython runtime provisioned by the host. |
 
 The PDF intake endpoint accepts only a bounded base64 payload and a plain
 `.pdf` basename. It returns source SHA-256, bounded page text, truncation
